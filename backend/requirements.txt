@@ -1,0 +1,16 @@
+# FastAPI defines the HTTP endpoints and Uvicorn serves them.
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+# SQLAlchemy manages PostgreSQL sessions through Psycopg, and Alembic manages schema changes.
+SQLAlchemy>=2.0,<2.1
+alembic>=1.16,<2
+psycopg[binary]>=3.2,<4
+# Load the local PostgreSQL URL from .env.
+python-dotenv>=1,<2
+# Match the saved pipeline's scikit-learn and XGBoost versions.
+scikit-learn==1.6.1
+xgboost-cpu==3.4.1
+# Keep the notebook's pandas 2.x behavior when reading the fitted preprocessors.
+pandas>=2.2,<3
+numpy>=2,<3
+joblib>=1.4,<2

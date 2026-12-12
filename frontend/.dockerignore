@@ -1,0 +1,6 @@
+# Keep only files required to build and run the frontend.
+**
+!Dockerfile
+!requirements.txt
+!app.py
+**/__pycache__/

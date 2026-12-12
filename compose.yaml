@@ -1,0 +1,62 @@
+# Run PostgreSQL, FastAPI, and Streamlit together.
+services:
+  db:
+    # Match the local PostgreSQL major version and use Debian Bookworm.
+    image: postgres:18-bookworm
+    # Read the database settings from the Git-ignored .env file.
+    environment:
+      POSTGRES_DB: ${DOCKER_POSTGRES_DB:?Set DOCKER_POSTGRES_DB in .env}
+      POSTGRES_USER: ${DOCKER_POSTGRES_USER:?Set DOCKER_POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${DOCKER_POSTGRES_PASSWORD:?Set DOCKER_POSTGRES_PASSWORD in .env}
+    # PostgreSQL 18 stores its versioned data directory inside this mount.
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    # Wait for PostgreSQL to accept connections before starting the API.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    # Build the backend from its own Dockerfile.
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    # Pass one Docker-network database URL to the API.
+    environment:
+      DATABASE_URL: postgresql+psycopg://${DOCKER_POSTGRES_USER:?Set DOCKER_POSTGRES_USER in .env}:${DOCKER_POSTGRES_PASSWORD:?Set DOCKER_POSTGRES_PASSWORD in .env}@db:5432/${DOCKER_POSTGRES_DB:?Set DOCKER_POSTGRES_DB in .env}
+    # Only start after the database passes its health check.
+    depends_on:
+      db:
+        condition: service_healthy
+    # Make the API available on the host machine at localhost:8000.
+    ports:
+      - "127.0.0.1:8000:8000"
+    # FastAPI starts after Alembic applies the database migrations.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  frontend:
+    # Build the frontend from its own Dockerfile.
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    # Call FastAPI using the API service name inside Compose.
+    environment:
+      API_URL: http://api:8000
+    # Wait for FastAPI before starting the frontend.
+    depends_on:
+      api:
+        condition: service_healthy
+    # Make the form available on the host machine at localhost:8501.
+    ports:
+      - "127.0.0.1:8501:8501"
+
+# Let Docker manage the directory where PostgreSQL stores its data.
+volumes:
+  postgres_data:
+

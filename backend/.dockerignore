@@ -1,0 +1,14 @@
+# Keep only files required to build and run the backend.
+**
+!Dockerfile
+!requirements.txt
+!alembic.ini
+!alembic/
+!alembic/**
+!src/
+!src/**
+!artifacts/
+!artifacts/v1.0.0/
+!artifacts/v1.0.0/best_xgb_model.pkl
+!artifacts/v1.0.0/Used_car_Traind_data.csv
+**/__pycache__/
